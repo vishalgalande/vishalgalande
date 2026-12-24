@@ -403,6 +403,43 @@ function tools(m) {
   return [h, s + at(hx, my, 1, match(m ? 122 : 244, m ? 18 : 25), -101)];
 }
 
+// The bug as matchsticks: a node already joined through the alert should not
+// also be joined to the incident, so that extra link is snapped.
+function graphArt() {
+  let s = "";
+  const inc = [-112, 40], alert = [26, 32], hosts = [[136, -66], [148, 36], [92, 104]];
+  const stick = ([x, y], [x2, y2], from = 0, to = 1) => {
+    const a = Math.atan2(y2 - y, x2 - x) * 180 / Math.PI, d = Math.hypot(x2 - x, y2 - y), l = d * (to - from);
+    const jag = (e, dir) => `L${f1(e + dir * 9)} -3L${f1(e - dir * 2)} 1L${f1(e + dir * 7)} 7`;
+    const shape = `M0-7H${f1(l)}${to < 1 ? jag(l, 1) : "V7"}H0${from > 0 ? "L-7 2L3-2Z" : "Z"}`;
+    return at(x + (x2 - x) * from, y + (y2 - y) * from, 1, path(shape, W, ink(3)) + `<rect x="4" y="1" width="${f1(l - 8)}" height="4.500" fill="${tone(100, 0, 48)}"/>`, a);
+  };
+  s += stick(inc, alert) + hosts.map(p => stick(alert, p)).join("");
+  // the extra link, snapped and knocked out of line
+  s += stick([inc[0], inc[1] - 20], [70, -96], 0, .6) + stick([-6, -112], hosts[0], .3, 1);
+  for (const [x, y, r] of [[8, -76, 12], [-12, -100, 7], [22, -118, 8]]) s += spark(x, y, r, R);
+  const node = ([x, y], r, fill, body) => `<circle cx="${x - 4}" cy="${y + 6}" r="${r}" fill="${tone(0, 0, 62)}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${ink(4.5)}/>` + at(x, y, 1, body);
+  const host = line("M-12-9H12V6H-12ZM0 6V12M-7 12H7", W, 3.4);
+  s += hosts.map(p => node(p, 25, G, host)).join("");
+  s += node(alert, 33, R, `<rect x="-4.500" y="-19" width="9" height="24" rx="3" fill="${W}"/><circle cx="0" cy="14" r="5" fill="${W}"/>`);
+  return [s, at(...inc, 1, at(0, -18, 1.18, flameTall()) + `<circle r="43" fill="${R}" ${ink(5)}/>` + line("M-27-6q2-20 22-24", W, 6))];
+}
+
+// Its own section: a ticket stub, half the height of a project.
+function openSource(m) {
+  const w = m ? 400 : 840, h = m ? 272 : 196, [back, front] = graphArt();
+  const [gx, gy, gk] = m ? [268, 142, .46] : [640, 99, .47];
+  let s = `<rect width="${w}" height="${h}" fill="${P}"/>` + rays(gx - 50, gy + 16, 20, 0, 700, tone(46, 0, 0));
+  s += m ? `<rect width="400" height="78" fill="${R}"/>` + line("M36 78H364", G, 3) : `<rect width="204" height="${h}" fill="${R}"/>` + line(`M204 32V${h - 32}`, G, 3.5, `stroke-dasharray="1 9"`);
+  s += m ? text(48, 65, "Open source", 34, W, HEAD, `letter-spacing=".5"`) : text(58, 92, "Open", 48, W, HEAD, `letter-spacing=".5"`) + text(58, 138, "source", 48, W, HEAD, `letter-spacing=".5"`);
+  s += at(gx, gy, gk, back + front);
+  s += text(m ? 48 : 232, m ? 160 : 100, "msticpy", m ? 46 : 58, G, HEAD, `letter-spacing=".5"`);
+  s += text(m ? 49 : 234, m ? 228 : 136, "Bug fix, merged by Microsoft", m ? 19.500 : 22, G);
+  const bx = m ? 337 : 766, by = m ? 221 : 98, r = m ? 15 : 19;
+  s += `<circle cx="${bx}" cy="${by}" r="${r + 3}" fill="${G}"/>` + badge(bx, by, r, R);
+  return [h + 12, `<g transform="translate(0 12)">${frame(w, h, R, s, "")}</g>`];
+}
+
 const twoMatches = () => `<circle cx="0" cy="-26" r="62" fill="${P}"/>` + rays(0, -26, 18, 44, 62, R, .1) +
   at(0, 2, .68, flamePair()) + at(-11, 0, 1, match(110, 14), 20) + at(11, 0, 1, match(110, 14), -20);
 const envelope = () => {
@@ -437,7 +474,7 @@ function contact(m) {
 export function page(m, data) {
   const w = m ? 400 : 840;
   const parts = [["hero", hero(m)], ["contributions", comb(m, data)], ["proximity", project(m, 0)], ["safehop", project(m, 1)],
-    ["tools", tools(m)], ["contact", contact(m)]];
+    ["tools", tools(m)], ["opensource", openSource(m)], ["contact", contact(m)]];
   let y = 0, body = "";
   const tiles = [];
   for (const [key, [h, s]] of parts) {

@@ -38,6 +38,7 @@ const alts = {
   proximity: ["https://proximity.strawhats.co.in/", "Proximity. Say it to your campus. Not with your name.", 100],
   safehop: ["https://github.com/SarmaHighOnCode/acm_elicit2026", "SafeHop. No signal? The SOS still gets out.", 100],
   tools: [null, "Python, TypeScript, JavaScript, Kotlin, Java, C, React, Next.js, FastAPI, Supabase", 100],
+  opensource: ["https://github.com/microsoft/msticpy/pull/982", "Open source: msticpy. Bug fix, merged by Microsoft.", 100],
   linkedin: ["https://linkedin.com/in/vishalgalande", "LinkedIn", 50],
   email: ["mailto:vishal.galande@strawhats.co.in", "Email: vishal.galande@strawhats.co.in", 50],
 };

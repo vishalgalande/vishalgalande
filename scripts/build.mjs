@@ -1,5 +1,6 @@
 // Builds assets/*.webp and README.md.
 //   node scripts/build.mjs [preview-folder]
+//   node scripts/build.mjs --chart   only the contribution chart (what the weekly workflow runs)
 // Needs Google Chrome, and the gh CLI logged in.
 import { createServer } from "node:http";
 import { execFileSync, spawn } from "node:child_process";
@@ -12,7 +13,7 @@ import { page } from "./art.mjs";
 const USER = "vishalgalande";
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const here = dirname(fileURLToPath(import.meta.url)), root = dirname(here), assets = join(root, "assets");
-const preview = process.argv[2];
+const chartOnly = process.argv[2] === "--chart", preview = chartOnly ? "" : process.argv[2];
 mkdirSync(assets, { recursive: true });
 
 const query = `query{user(login:"${USER}"){contributionsCollection{contributionCalendar{totalContributions weeks{firstDay contributionDays{contributionCount}}}}}}`;
@@ -27,7 +28,7 @@ const plate = (svg, n) => svg.replace(/~(\d+),(\d+),(\d+),(\d)~/g, (_, ...v) => 
 const jobs = [false, true].map(m => {
   const p = page(m, data), sfx = m ? "-mobile" : "";
   return { w: p.w * 2, h: p.h * 2, full: m ? "full-mobile" : "full-desktop",
-    tiles: p.tiles.map(([k, ...r]) => [k + sfx, ...r.map(v => v * 2)]),
+    tiles: p.tiles.filter(([k]) => !chartOnly || k === "contributions").map(([k, ...r]) => [k + sfx, ...r.map(v => v * 2)]),
     plates: { w: plate(p.svg, 0), r: plate(p.svg, 1), g: plate(p.svg, 2) } };
 });
 
@@ -41,7 +42,9 @@ const alts = {
   email: ["mailto:vishal.galande@strawhats.co.in", "Email: vishal.galande@strawhats.co.in", 50],
 };
 const raw = `https://raw.githubusercontent.com/${USER}/${USER}/main/assets/`;
-writeFileSync(join(root, "README.md"), "<div>" + Object.entries(alts).map(([k, [url, alt, width]]) => {
+const readme = join(root, "README.md");
+if (chartOnly) writeFileSync(readme, readFileSync(readme, "utf8").replace(/\d+ contributions in a year/, `${data.total} contributions in a year`));
+else writeFileSync(readme, "<div>" + Object.entries(alts).map(([k, [url, alt, width]]) => {
   const pic = `<picture><source media="(max-width: 600px)" srcset="${raw}${k}-mobile.webp"><img src="assets/${k}.webp" width="${width}%" align="top" alt="${alt}"></picture>`;
   return url ? `<a href="${url}">${pic}</a>` : pic;
 }).join("") + "</div>\n");
@@ -65,5 +68,6 @@ const server = createServer((req, res) => {
 }).listen(0, "127.0.0.1", () => {
   chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", "--user-data-dir=" + mkdtempSync(join(tmpdir(), "press-")),
     `http://127.0.0.1:${server.address().port}/`], { stdio: "ignore" });
+  chrome.on("error", e => { console.error(String(e)); process.exit(1); });
 });
-setTimeout(() => { console.error("timed out"); chrome?.kill(); process.exit(1); }, 90000).unref();
+setTimeout(() => { console.error("timed out"); chrome?.kill(); process.exit(1); }, 240000).unref();

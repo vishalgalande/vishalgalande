@@ -2,6 +2,8 @@
 // "~w,r,g,t~": percent of white, red and green ink, and whether it is a tone
 // (tones get halftone dots, solids do not). build.mjs turns it into plates.
 
+import { readFileSync } from "node:fs";
+
 const c = (w, r, g) => `~${w},${r},${g},${[w, r, g].some(v => v > 0 && v < 100) ? 1 : 0}~`;
 const tone = (w, r, g) => `~${w},${r},${g},1~`;
 const P = c(0, 0, 0), W = c(100, 0, 0), R = c(0, 100, 0), G = c(0, 0, 100);
@@ -11,6 +13,17 @@ const f1 = n => (+n).toFixed(1);
 const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const text = (x, y, s, size, fill, font = BODY, extra = "") =>
   (size < 90 ? fill = fill.replace(/,0~$/, ",2~") : 0, `<text x="${f1(x)}" y="${f1(y)}" font-family="${font}" font-size="${size}" fill="${fill}" ${extra}>${esc(s)}</text>`);
+// The chart is redrawn on GitHub's machines, which lack these fonts, so its letters are stored outlines.
+const lettering = JSON.parse(readFileSync(new URL("lettering.json", import.meta.url), "utf8"));
+const setText = (x, y, s, size, fill, font = "body", gap = 0, end = false) => {
+  const k = size / 100, glyphs = [...s].map(ch => lettering[font][ch]);
+  if (end) x -= glyphs.reduce((n, [adv]) => n + adv * k + gap, 0);
+  return `<g fill="${fill.replace(/,0~$/, ",2~")}">` + glyphs.map(([adv, d]) => {
+    const g = `<path transform="translate(${x.toFixed(2)} ${f1(y)}) scale(${k})" d="${d}"/>`;
+    x += adv * k + gap;
+    return g;
+  }).join("") + "</g>";
+};
 const path = (d, fill, extra = "") => `<path d="${d}" fill="${fill}" ${extra}/>`;
 const line = (d, stroke, w, extra = "") =>
   `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
@@ -206,7 +219,7 @@ function comb(m, { weeks, total }) {
       seen.add(mo);
       const k = +d.slice(5, 7) - 1;
       if (i > 0 && x - last > 34 && x < x1 - 40 && (!m || k % 3 === 0)) {
-        months += text(x - 6, base + 32, "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[k], m ? 17 : 17, W);
+        months += setText(x - 6, base + 32, "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[k], 17, W);
         last = x;
       }
     }
@@ -215,8 +228,8 @@ function comb(m, { weeks, total }) {
   s += `<rect x="${x0}" y="${base}" width="${x1 - x0}" height="${wall}" fill="${R}" ${ink(4)}/>`;
   s += `<rect x="${x0}" y="${base}" width="${x1 - x0}" height="8" fill="${W}" ${ink(2.5)}/>`;
   s += `<rect x="${x0 + 8}" y="${base + 14}" width="${x1 - x0 - 16}" height="25" fill="${G}"/>` + months;
-  s += text(x0 + 16, base + 74, `${total} contributions in a year`, m ? 29 : 34, W, HEAD, `letter-spacing=".5"`);
-  s += m ? text(x0 + 17, base + 97, "One match per two weeks", 19, W) : text(x1 - 16, base + 72, "One match per week", 19, W, BODY, `text-anchor="end"`);
+  s += setText(x0 + 16, base + 74, `${total} contributions in a year`, m ? 29 : 34, W, "head", .5);
+  s += m ? setText(x0 + 17, base + 97, "One match per two weeks", 19, W) : setText(x1 - 16, base + 72, "One match per week", 19, W, "body", 0, true);
   return [h, s];
 }
 
